@@ -21,7 +21,7 @@ let idleStorage;
 try{idleStorage=window.localStorage;}catch{idleStorage={getItem:()=>null,setItem:()=>{}};}
 window.flowIdle=createIdleSession({storage:idleStorage,namespace:'flow-studio-v2:'+backend.url});
 
-const controllers=['state','views','editor','supabase-team','csv-import','drag-drop','operations','country-catalog','product','app'];
+const controllers=['state','views','editor','supabase-team','csv-import','drag-drop','operations','country-catalog','profile','product','app'];
 async function initialize(){
 try{
   for(const name of controllers){

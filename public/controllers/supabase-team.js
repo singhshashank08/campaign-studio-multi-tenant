@@ -186,6 +186,7 @@ async function startTeam(session,{expired=false}={}){
   if(channel&&db) db.removeChannel(channel);
   window.flowOperations?.reset();
   window.flowProduct?.reset();
+  window.flowProfile?.reset();
   workspace=null;workspaceRole=null;
   channel=null; member=null; ready=false; live=false; busy=false; issue=''; pending=[]; base=[]; campaigns=[];
   window.flowCalendar.clear();
@@ -202,6 +203,7 @@ async function startTeam(session,{expired=false}={}){
   if(epoch!==sessionEpoch)return;
   if(error||!data){$('loginError').textContent=error?'Could not reach the team workspace. Sign in again to retry.':'This account has no team profile.';return;}
   member=data;
+  window.flowProfile?.load();
   $('loginError').textContent='';$('login').hidden=true;$('studio').hidden=false;
   $('memberName').textContent=member.name;
   $('memberRole').textContent=member.super_admin?'Super admin':'Team member';

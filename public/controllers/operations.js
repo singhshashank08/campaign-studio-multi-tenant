@@ -78,10 +78,12 @@
     if(dialog.open)dialog.close();
   }
   function note(text){const target=$('opsMessage');if(target)target.textContent=text;}
-  async function write(id,changes,comment=''){
+  async function write(id,changes,comment='',mentioned=''){
     if(!canEdit())throw Error('Editing requires workspace editor access.');
     if(lastError)throw Error(lastError);
-    const {error}=await db.rpc('save_campaign_operations',{target:id,changes,comment_text:comment});
+    const body={target:id,changes,comment_text:comment};
+    if(mentioned)body.mentioned=mentioned;
+    const {error}=await db.rpc(mentioned?'save_operations_with_mention':'save_campaign_operations',body);
     if(error)throw error;
     if(loadPromise)await loadPromise;
     await afterRefresh();
@@ -145,6 +147,7 @@
       '<label class="op-field">Reviewer<select name="reviewer">'+option('','Unassigned',d.reviewer)+Object.values(people).map(p=>option(p.id,p.name,d.reviewer)).join('')+'</select></label></div>'+
       (approval?'<p>'+esc('Approved by '+person(approval.by)+' · '+stamp(approval.at))+(changed?' · Campaign copy changed after approval':'')+'</p><details><summary>View approved copy</summary><p>'+esc(approval.copy.header)+'</p><p>'+esc(approval.copy.body)+'</p><p>'+esc(approval.copy.cta)+'</p></details>':'')+
       '<label class="op-field">Review comment<textarea name="comment" maxlength="2000" rows="2"></textarea></label>'+
+      '<label class="op-field">Mention a teammate<select name="mentioned" aria-describedby="mentionHelp"><option value="">No mention</option></select></label><p id="mentionHelp" class="op-hint">Choose a teammate to email them this comment.</p>'+
       '<ul class="op-log">'+r.review_log.slice(-12).reverse().map(e=>'<li><b>'+esc(person(e.by))+'</b> · '+esc(stamp(e.at))+'<div>'+esc(e.text)+'</div></li>').join('')+'</ul></div>'+
       '<div class="op-section"><h3>CPaaS launch checklist <span class="op-inline">'+esc(readiness(c.id))+'</span></h3><div class="op-grid">'+field('cpaas',d.cpaas)+field('scheduled',d.scheduled,'datetime-local')+field('audienceFile',d.audienceFile)+field('destination',d.destination)+field('blocker',d.blocker)+
       '<label class="op-field">Blocker owner<select name="blockOwner">'+option('','Unassigned',d.blockOwner)+Object.values(people).map(p=>option(p.id,p.name,d.blockOwner)).join('')+'</select></label>'+
@@ -154,6 +157,14 @@
       field('funnel',d.funnel)+field('segment',d.segment)+field('size',d.size,'number')+field('holdout',d.holdout,'number')+field('suppress',d.suppress)+field('followup',d.followup,'date')+
       '</div><p id="opsOverlap" class="op-error"></p></div><button class="btn primary" type="submit">Save operations</button></form>';
     const form=$('opsLaunch');
+    if(canEdit()){
+      const scope=workspace.id;
+      db.rpc('workspace_mention_people',{scope}).then(({data,error})=>{
+        if(!form.isConnected||workspace?.id!==scope)return;
+        if(error){form.querySelector('#mentionHelp').textContent='Mentions could not load. You can still save a regular comment.';return;}
+        form.elements.mentioned.insertAdjacentHTML('beforeend',data.map(p=>option(p.id,'@'+p.name,'')).join(''));
+      });
+    }
     function warnings(){
       $('opsTimezone').textContent=window.flowProduct.zoneLabel()+' ('+window.flowProduct.zone()+')';
       const clashes=overlap(c.id,{segment:form.elements.segment.value});
@@ -163,13 +174,15 @@
     form.onsubmit=e=>{
       e.preventDefault();
       const data=new FormData(form),comment=data.get('comment');
-      const values=Object.fromEntries(data);delete values.comment;
+      const mentioned=data.get('mentioned')||'';
+      if(mentioned&&!String(comment||'').trim()){note('Enter a comment to mention a teammate.');return;}
+      const values=Object.fromEntries(data);delete values.comment;delete values.mentioned;
       for(const key of [...Object.keys(checks),'festival'])values[key]=data.has(key);
       values.size=toInt(values.size);values.holdout=toInt(values.holdout);
       if(values.holdout!==null&&(values.size===null||values.holdout>values.size)){note('Holdout must be within the audience size.');return;}
       const patchValues=Object.fromEntries(Object.entries(values).filter(([key,value])=>value!==(d[key]??(key==='stage'?'Draft':undefined))));
       if(changed&&values.stage==='Approved')patchValues.stage='Approved';
-      action(e.submitter,async()=>{await write(c.id,patchValues,comment);renderLaunch();});
+      action(e.submitter,async()=>{await write(c.id,patchValues,comment,mentioned);if(mentioned)window.flowProfile.requestDelivery();renderLaunch();});
     };
   }
   const measurementTypes={push:['recipients','sent','delivered','failed','viewed','clicked'],inapp:['recipients','sent','queued','viewed','clicked']};
@@ -307,5 +320,5 @@
   }
 
   $('operationsBtn').onclick=()=>open();
-  window.flowOperations={data:id=>details(id),afterRefresh,reset,decorate,chip,sheetSelect,open,readiness};
+  window.flowOperations={save:write,data:id=>details(id),afterRefresh,reset,decorate,chip,sheetSelect,open,readiness};
 })();

@@ -31,9 +31,11 @@
   function zone(){return workspace?.timezone||passMeta().timezones[0];}
   function zoneLabel(){return passMeta().name+' time';}
 
-  async function refreshMarkets(choice){
+  async function refreshMarkets(choice,{fresh=false}={}){
     const identity=member?.id;
     if(!identity)return;
+    if(fresh&&marketRequest)await marketRequest.catch(()=>{});
+    if(member?.id!==identity)return;
     if(!marketRequest){
       const request=Promise.all([loadRows('tenants'),loadRows('workspaces'),loadRows('workspace_members','workspace_id')]);
       marketRequest=request;
@@ -60,12 +62,15 @@
     const container=$('marketList');
     container.innerHTML=tenants.map(t=>{
       const options=accessible.filter(r=>r.tenant_id===t.id);
-      return '<div class="tenant-group"><strong>'+esc(t.name)+'</strong>'+options.map(r=>'<button type="button" data-market="'+esc(r.id)+'" '+(workspace?.id===r.id?'aria-current="true"':'')+'><span>'+(countryCatalog[r.country]?.flag||'')+'</span>'+esc(r.name)+'</button>').join('')+'</div>';
+      return '<div class="tenant-group"><strong>'+esc(t.name)+'</strong>'+options.map(r=>'<button type="button" data-market="'+esc(r.id)+'" '+(workspace?.id===r.id?'aria-current="true"':'')+'><span>'+(countryCatalog[r.country]?.flag||'')+'</span>'+esc(r.name)+'</button>').join('')+(!options.length&&member.super_admin?'<button type="button" class="tenant-add-country" data-add-country="'+esc(t.id)+'">+ Add country</button>':'')+'</div>';
     }).join('')||'<p class="nav-empty">No workspaces assigned</p>';
     container.querySelectorAll('[data-market]').forEach(b=>b.onclick=()=>{
       if(workspace?.id===b.dataset.market)return;
       if(busy){toast('Wait for the current save to finish.');return;}
       refreshMarkets(b.dataset.market).catch(e=>error(e.message));
+    });
+    container.querySelectorAll('[data-add-country]').forEach(button=>button.onclick=()=>{
+      worldTenant=button.dataset.addCountry;worldSearch='';navigate('world');
     });
     $('tenantShortcut').hidden=!member?.super_admin;
     $('worldNav').hidden=!member?.super_admin;
@@ -280,10 +285,13 @@
       (workspaceError?'<p role="alert">'+esc(workspaceError)+'</p>':'')+
       '<div class="settings-grid">'+
       (member.super_admin?'<section><h2>Create tenant</h2><form id="createTenant"><label>Tenant name<input name="name" required maxlength="80"></label><button class="btn primary">Add tenant</button></form></section>'+
+        tenantManagementCard()+
         '<section><h2>Market workspaces</h2><p>Find a country or territory and add it to a tenant.</p><button type="button" class="btn primary" id="settingsWorld">Open World markets</button></section>'+
         (workspace?'<section><h2>Country owner</h2><p>Current owner: '+esc(workspace.owner_id?person(workspace.owner_id):'Unassigned')+'</p><form id="assignOwner"><label>Team email<input name="email" type="email" required></label><button class="btn primary">Assign owner</button></form><p>Owners receive Country Admin access for this workspace.</p></section>':''):'')+
       (workspace&&workspaceAdmin()?'<section><h2>Manage '+esc(workspace.name)+' access</h2><form id="manageMember"><label>Team email<input name="email" type="email" required></label><label>Access<select name="role"><option value="viewer">Viewer</option><option value="editor">Editor</option>'+(member.super_admin?'<option value="admin">Country admin</option>':'')+'<option value="none">Revoke access</option></select></label><button class="btn primary">Save access</button></form><p>The user must already exist in Supabase Authentication.</p></section>':'')+
+      window.flowProfile.markup()+
       '<section><h2>Account</h2><p>'+esc(member.name)+' · '+esc(member.super_admin?'Super admin':workspaceRole||'Team member')+'</p><button id="settingsLogout" class="btn">Sign out</button></section></div><p id="settingsStatus" role="status"></p>';
+    window.flowProfile.bind();
     const handlers={
       createTenant:async data=>db.from('tenants').insert({name:data.name.trim()}),
       assignOwner:async data=>db.rpc('assign_workspace_owner',{scope:workspace.id,email_address:data.email}),
@@ -296,16 +304,53 @@
         try{
           const response=await call(Object.fromEntries(new FormData(form)));
           if(response.error)throw response.error;
-          await refreshMarkets();if(workspace)await refresh();paint();
-          if($('settingsStatus'))$('settingsStatus').textContent='Saved.';
+          if(id==='assignOwner')window.flowProfile.requestDelivery();
+          await refreshMarkets(undefined,{fresh:true});
+          if(id==='createTenant'){
+            const created=tenants.find(t=>t.name===String(new FormData(form).get('name')).trim());
+            if(created){worldTenant=created.id;worldSearch='';navigate('world');toast('Tenant created. Add its first country.');return;}
+          }
+          if(workspace)await refresh();paint();
+          if($('settingsStatus'))$('settingsStatus').textContent=id==='assignOwner'?'Owner saved. Email delivery requested.':'Saved.';
         }catch(error){if($('settingsStatus'))$('settingsStatus').textContent=error.message;}
         finally{e.submitter.disabled=false;}
+      };
+    }
+    if($('tenantToDelete')){
+      const select=$('tenantToDelete'), remove=$('deleteTenant'), status=$('tenantDeleteStatus');
+      select.onchange=()=>{
+        const count=accessible.filter(r=>r.tenant_id===select.value).length;
+        remove.disabled=!select.value||count>0;
+        status.textContent=count?'This tenant has '+count+' country workspace'+(count===1?'':'s')+'.':'';
+      };
+      select.onchange();
+      $('deleteTenantForm').onsubmit=async e=>{
+        e.preventDefault();
+        const tenant=tenants.find(t=>t.id===select.value);
+        if(!tenant||remove.disabled||!member?.super_admin)return;
+        if(!confirm('Permanently delete the empty tenant “'+tenant.name+'”?'))return;
+        remove.disabled=true;
+        try{
+          const {error}=await db.rpc('delete_empty_tenant',{tenant:tenant.id});
+          if(error)throw error;
+          if(worldTenant===tenant.id){worldTenant='';worldSearch='';}
+          await refreshMarkets(undefined,{fresh:true});
+          if(page==='settings'&&member)settings();
+          toast('Deleted tenant: '+tenant.name);
+        }catch(error){if(status.isConnected)status.textContent=error.message;remove.disabled=false;}
       };
     }
     if($('settingsWorld'))$('settingsWorld').onclick=()=>navigate('world');
     $('settingsLogout').onclick=()=>$('logout').click();
   }
 
+  function tenantManagementCard(){
+    return '<section><h2>Delete empty tenant</h2><form id="deleteTenantForm">'+
+      '<label>Tenant<select id="tenantToDelete" required>'+option('','Select a tenant','')+
+      tenants.map(t=>option(t.id,t.name,'')).join('')+'</select></label>'+
+      '<button class="btn tenant-delete" id="deleteTenant" type="submit" disabled>Delete tenant</button>'+
+      '<p id="tenantDeleteStatus" role="status"></p></form><p>Tenants with country workspaces are protected from deletion.</p></section>';
+  }
   function worldMarkets(){
     if(!member.super_admin)return;
     worldTenant=tenants.some(t=>t.id===worldTenant)?worldTenant:workspace?.tenant_id||tenants[0]?.id||'';
@@ -342,19 +387,29 @@
       '<label>Timezone<select name="timezone">'+country.timezones.map(z=>option(z,z,country.timezones[0])).join('')+'</select></label>'+
       '<button class="btn primary" type="submit">Create workspace</button><p id="worldCreateStatus" role="status"></p></form>';
     $('worldClose').onclick=()=>drawer.close();
-    const form=$('worldCreate');
+    const form=$('worldCreate'), status=$('worldCreateStatus'), identity=member.id;
     form.onsubmit=async event=>{
       event.preventDefault();
       const button=event.submitter;if(button)button.disabled=true;
       const name=form.elements.name.value.trim(),timezone=form.elements.timezone.value;
       try{
         if(!name)throw Error('Enter a workspace name.');
-        const {data,error}=await db.from('workspaces').insert({tenant_id:tenant,country:country.code,name,timezone}).select('id').single();
+        const {data,error}=await db.rpc('create_market_workspace',{
+          tenant,country_code:country.code,workspace_name:name,workspace_timezone:timezone
+        });
         if(error)throw error;
-        drawer.close();
-        await refreshMarkets(data.id);navigate('settings');
-        toast('Workspace created. Assign its country owner in Settings.');
-      }catch(error){if($('worldCreateStatus'))$('worldCreateStatus').textContent=error.message||'Could not create the workspace.';}
+        if(member?.id!==identity||!form.isConnected||!drawer.open)return;
+        await refreshMarkets(data,{fresh:true});
+        if(member?.id!==identity)return;
+        if(workspace?.id!==data)throw Error('Workspace was saved. Reopen World markets and select Open beside this country.');
+        if(drawer.open&&form.isConnected)drawer.close();
+        navigate('settings');
+        toast('Workspace open. Assign its country owner in Settings.');
+      }catch(error){
+        const message=error.code==='PGRST202'?'Run 006_tenant_workspace_management.sql in the live Supabase project, then try again.':error.message||'Could not create the workspace.';
+        if(status.isConnected&&drawer.open)status.textContent=message;
+        else if(member?.id===identity)toast(message);
+      }
       finally{if(button)button.disabled=false;}
     };
     if(!drawer.open)drawer.showModal();

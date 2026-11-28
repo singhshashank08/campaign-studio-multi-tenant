@@ -97,3 +97,26 @@
 #studio .perf-controls select,#studio .perf-controls input,#studio .perf-controls option{color:#14213c;background:#f8fbff;color-scheme:light}
 @media(max-width:500px){.world-controls{grid-template-columns:1fr}#detailsDrawer,#operationsDialog,#modal{border-radius:0}}
 @media(prefers-reduced-motion:reduce){#modal.on,#operationsDialog[open]{animation:none}}
+#marketList .tenant-add-country{color:#a9d5ff;padding-left:14px}
+.tenant-delete{background:#fff4f4;color:#9d271f;border:1px solid #e2a9a7}
+.tenant-delete:disabled{opacity:.55}
+#tenantDeleteStatus:empty{display:none}
+
+.profile-photo{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #7f9fc1}
+#profilePhotoPreview{width:58px;height:58px;margin:4px 0 9px}
+.profile-actions{display:flex;flex-wrap:wrap;gap:7px}
+#profileStatus:empty{display:none}
+#studio[data-theme="dark"]{--panel:#13233b;--ink:#e5eefb;--line:#334968;--muted:#a8bbd4;--accent:#6ca9ff;--shadow:0 8px 32px #030b1966;color-scheme:dark;background:#0a172c;color:#e5eefb}
+#studio[data-theme="dark"] :is(.workspace-overview,.strip,.context,.card,.calendar-frame,.settings-grid>section,.world-grid article,#activity,#detailsDrawer,#resultsDialog,#operationsDialog){background:#13233b;color:#e5eefb;border-color:#334968}
+#studio[data-theme="dark"] :is(.strip .kpi,.calendar-board .dow,.day-agenda,.calendar-frame .cell,.op-header,.drawer-id-form,.world-create,.lanehd,.lcell,.sheet th,.sheet td,.op-table th,.art,.brief-stat){background:#192d49;color:#e5eefb;border-color:#334968}
+#studio[data-theme="dark"] :is(.calendar-frame .cell.out,.calendar-frame .cell.we,.sheet tr.we td){background:#142641}
+#studio[data-theme="dark"] .calendar-frame .cell.selected-day{background:#1d3b61}
+#studio[data-theme="dark"] :is(.product-heading p,.context small,.context b,.day-number,.day-agenda header p,.agenda-empty,.world-grid small,#activity h2,#activity h3,#activity strong,#activity small,.hint,.brief-label){color:#bed3f0}
+#studio[data-theme="dark"] :is(.settings-grid input,.settings-grid select,.world-controls input,.world-controls select,.world-create input,.world-create select,.drawer-id-form input,.import-body input,.import-body select,.op-field input,.op-field textarea,.op-field select,.perf-controls select,.perf-controls input,.perf-controls option,.sheet input,.sheet select,.sheet textarea){background:#10213a;color:#e5eefb;border-color:#557090;color-scheme:dark}
+#studio[data-theme="dark"] :is(.btn:not(.primary),.seg button,.lg){background:#243f64;color:#e8f3ff;border-color:#58779a}
+#studio[data-theme="dark"] .seg button.on{background:#32639a;color:#fff}
+body:has(#studio[data-theme="dark"]) #modal{--line:#385472;background:#13233b;color:#e5eefb;color-scheme:dark}
+body:has(#studio[data-theme="dark"]) #modal :is(.mbody,.mfoot,.mhead,.brief,.brief-stat,.art){background:#182c49;color:#e5eefb;border-color:#385472}
+body:has(#studio[data-theme="dark"]) #modal :is(.brief h2,.brief p,.brief-stat b,.brief-label,.f label,.mhead h3,.mhead p){color:#e5eefb}
+body:has(#studio[data-theme="dark"]) #modal :is(input:not([type="checkbox"]),textarea,select){background:#10213a;color:#f2f7ff;border-color:#557090}
+@media print{#studio[data-theme="dark"] :is(.calendar-frame,.calendar-frame .cell,.day-number,.dow,.card,.context,.strip){background:white!important;color:#14213c!important;box-shadow:none}}
