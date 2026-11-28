@@ -1,6 +1,8 @@
 /* Tenant navigation, command center, campaign drawer, and CPaaS reporting. */
 (()=>{
-  const markets={JM:['Jamaica','America/Jamaica','🇯🇲'],TT:['Trinidad & Tobago','America/Port_of_Spain','🇹🇹'],BB:['Barbados','America/Barbados','🇧🇧'],PA:['Panama','America/Panama','🇵🇦']};
+  const countryCatalog=studioCountries;
+  const countries=Object.values(countryCatalog).sort((a,b)=>a.name.localeCompare(b.name));
+  let worldTenant='', worldSearch='';
   const metricNames={recipients:'Recipients',sent:'Sent',delivered:'Delivered',viewed:'Viewed',clicked:'CTA clicked',converted:'Converted',queued:'Queued',failed:'Failed',dismissed:'Dismissed',revenue_minor:'Revenue (minor units)'};
   const lanes={push:['recipients','sent','delivered','viewed','clicked'],inapp:['recipients','sent','delivered','viewed','clicked']};
   const aliases={
@@ -25,9 +27,9 @@
   const channel=c=>c.format==='push'?'push':'inapp';
   const dateShift=(day,delta)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+delta);return d.toISOString().slice(0,10);};
   const groupKey=()=>['studio-workspace',SUPABASE_URL,member?.id].join('|');
-  const passMeta=()=>markets[workspace?.country]||markets.JM;
-  function zone(){return passMeta()[1];}
-  function zoneLabel(){return passMeta()[0]+' time';}
+  const passMeta=()=>countryCatalog[workspace?.country]||countryCatalog.JM;
+  function zone(){return workspace?.timezone||passMeta().timezones[0];}
+  function zoneLabel(){return passMeta().name+' time';}
 
   async function refreshMarkets(choice){
     const identity=member?.id;
@@ -51,13 +53,14 @@
       await loading;
       if(member?.id!==identity)return;
     }
+    if(next&&workspace?.id===next.id)workspace={...workspace,...next};
     paintNav();
   }
   function paintNav(){
     const container=$('marketList');
     container.innerHTML=tenants.map(t=>{
       const options=accessible.filter(r=>r.tenant_id===t.id);
-      return '<div class="tenant-group"><strong>'+esc(t.name)+'</strong>'+options.map(r=>'<button type="button" data-market="'+esc(r.id)+'" '+(workspace?.id===r.id?'aria-current="true"':'')+'><span>'+markets[r.country][2]+'</span>'+esc(r.name)+'</button>').join('')+'</div>';
+      return '<div class="tenant-group"><strong>'+esc(t.name)+'</strong>'+options.map(r=>'<button type="button" data-market="'+esc(r.id)+'" '+(workspace?.id===r.id?'aria-current="true"':'')+'><span>'+(countryCatalog[r.country]?.flag||'')+'</span>'+esc(r.name)+'</button>').join('')+'</div>';
     }).join('')||'<p class="nav-empty">No workspaces assigned</p>';
     container.querySelectorAll('[data-market]').forEach(b=>b.onclick=()=>{
       if(workspace?.id===b.dataset.market)return;
@@ -65,6 +68,7 @@
       refreshMarkets(b.dataset.market).catch(e=>error(e.message));
     });
     $('tenantShortcut').hidden=!member?.super_admin;
+    $('worldNav').hidden=!member?.super_admin;
     $('marketHeading').textContent=workspace?.name||'Campaign Studio';
     $('marketZone').textContent=workspace?zoneLabel():'Select a workspace';
     for(const b of $('productNav').querySelectorAll('[data-page]')){
@@ -73,7 +77,7 @@
     }
   }
   function reset(){
-    page='overview';tenants=[];accessible=[];workspaceError='';marketRequest=null;
+    page='overview';worldTenant='';worldSearch='';tenants=[];accessible=[];workspaceError='';marketRequest=null;
     clearReports();
     $('studio').dataset.page=page;
     panel.replaceChildren();$('marketList').replaceChildren();
@@ -95,6 +99,7 @@
   function error(message){workspaceError=message;paint();}
   function navigate(target){
     if(!member)return;
+    if(target==='world'&&!member.super_admin)return;
     if(target==='operations'){window.flowOperations.open();return;}
     page=target;
     $('studio').dataset.page=target;
@@ -105,12 +110,13 @@
   function heading(title,description,buttons=''){
     return '<header class="product-heading"><div><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p></div><div class="product-actions">'+buttons+'</div></header>';
   }
-  const labelMount=()=>workspace?workspace.name+' · '+passMeta()[0]:'';
+  const labelMount=()=>workspace?workspace.name===passMeta().name?workspace.name:workspace.name+' · '+passMeta().name:'';
   function paint(){
     if(!member)return;
     paintNav();
     if(panel.contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;
     if(page==='settings')return settings();
+    if(page==='world')return worldMarkets();
     if(!workspace){
       panel.innerHTML=heading('Command Center','Select an assigned market to view its campaigns.')+
         '<div class="blank-panel">'+esc(workspaceError|| (member.super_admin?'Add a tenant and country workspace to get started.':'Ask your workspace admin to assign you to a market.'))+'</div>';
@@ -193,7 +199,6 @@
   }
   function openCampaign(id,initial='overview'){
     const c=campaigns.find(row=>row.id===id);if(!c)return;
-    const d=flowData(id);
     const controls=[['overview','Overview'],['copy','Copy & creative'],['launch','Launch'],['results','Results']];
     drawer.innerHTML='<header><div><small>'+esc(labelMount())+'</small><h2 id="detailsTitle">'+esc(contentTitle(c))+'</h2></div><button class="btn" id="closeDetails">Close</button></header>'+
       '<nav class="drawer-tabs">'+controls.map(([key,label])=>'<button class="btn" data-drawer="'+key+'">'+label+'</button>').join('')+'</nav><div id="detailsBody"></div>'+
@@ -210,7 +215,27 @@
         e.submitter.disabled=false;
       };
     };
+    const scope=workspace.id;
+    const idForm=()=>canEdit()?'<form id="drawerCpaasForm" class="drawer-id-form"><label for="drawerCpaasId">CPaaS campaign ID</label><div><input id="drawerCpaasId" name="cpaas" maxlength="120" value="'+esc(flowData(id).cpaas||'')+'" placeholder="Enter the ID shown in CPaaS"><button class="btn primary" type="submit">Save ID</button></div><small id="drawerCpaasStatus" role="status"></small></form>':'<p>CPaaS campaign ID: '+esc(flowData(id).cpaas||'—')+'</p>';
+    function wireCpaas(){
+      const form=$('drawerCpaasForm');if(!form)return;
+      const status=$('drawerCpaasStatus');
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        if(workspace?.id!==scope||!canEdit())return;
+        const value=form.elements.cpaas.value.trim();
+        const button=event.submitter;
+        if(button)button.disabled=true;
+        status.textContent='Saving…';
+        try{
+          await window.flowOperations.save(id,{cpaas:value});
+          if(form.isConnected)status.textContent=value?'CPaaS ID saved. CSV imports can match this campaign.':'CPaaS ID cleared.';
+        }catch(error){if(form.isConnected)status.textContent=error.message||'Could not save the CPaaS ID.';}
+        finally{if(button)button.disabled=false;}
+      };
+    }
     function draw(key){
+      const d=flowData(id);
       drawer.querySelectorAll('[data-drawer]').forEach(b=>b.classList.toggle('primary',b.dataset.drawer===key));
       const target=$('detailsBody');
       if(key==='copy'){
@@ -221,17 +246,20 @@
         });return;
       }
       if(key==='results'){
-        target.innerHTML=(hasResults(c)?funnel(c,metricsFor(c)): '<p>No results uploaded for this campaign.</p>')+(canEdit()?'<button class="btn primary" id="drawerImport">Upload CPaaS CSV</button>':'');
+        target.innerHTML=idForm()+(hasResults(c)?funnel(c,metricsFor(c)): '<p>No results uploaded for this campaign.</p>')+(canEdit()?'<button class="btn primary" id="drawerImport">Upload CPaaS CSV</button>':'');
+        wireCpaas();
         if($('drawerImport'))$('drawerImport').onclick=()=>{drawer.close();openImport(id);};
         return;
       }
       if(key==='launch'){
-        target.innerHTML='<h3>Launch and approval</h3><dl><dt>Status</dt><dd>'+esc(stage(c))+'</dd><dt>CPaaS campaign ID</dt><dd>'+esc(d.cpaas||'—')+'</dd><dt>Local send time</dt><dd>'+esc(d.scheduled||'—')+'</dd><dt>Blocker</dt><dd>'+esc(d.blocker||'None recorded')+'</dd></dl>'+
-          (qa(c,d)?'<p class="launch-warning">'+esc(qa(c,d))+'</p>':'')+(canEdit()?'<button class="btn primary" id="drawerOps">Open launch checklist</button>':'');
+        target.innerHTML='<h3>Launch and approval</h3><dl><dt>Status</dt><dd>'+esc(stage(c))+'</dd><dt>Local send time</dt><dd>'+esc(d.scheduled||'—')+'</dd><dt>Blocker</dt><dd>'+esc(d.blocker||'None recorded')+'</dd></dl>'+
+          idForm()+(qa(c,d)?'<p class="launch-warning">'+esc(qa(c,d))+'</p>':'')+(canEdit()?'<button class="btn primary" id="drawerOps">Open launch checklist</button>':'');
+        wireCpaas();
         if($('drawerOps'))$('drawerOps').onclick=()=>{drawer.close();window.flowOperations.open(id);};
         return;
       }
-      target.innerHTML='<dl><dt>Scheduled day</dt><dd>'+esc(pretty(c.date))+'</dd><dt>Channel</dt><dd>'+esc(FORMATS[c.format].label)+'</dd><dt>App</dt><dd>'+esc(APPS[c.app].label)+'</dd><dt>KPI</dt><dd>'+esc(KPIS[c.kpi].label)+'</dd><dt>Audience</dt><dd>'+esc(c.audience||'—')+'</dd><dt>Owner</dt><dd>'+esc(c.owner||'—')+'</dd><dt>Notes</dt><dd>'+esc(c.notes||'—')+'</dd></dl>';
+      target.innerHTML='<dl><dt>Scheduled day</dt><dd>'+esc(pretty(c.date))+'</dd><dt>Channel</dt><dd>'+esc(FORMATS[c.format].label)+'</dd><dt>App</dt><dd>'+esc(APPS[c.app].label)+'</dd><dt>KPI</dt><dd>'+esc(KPIS[c.kpi].label)+'</dd><dt>Audience</dt><dd>'+esc(c.audience||'—')+'</dd><dt>Owner</dt><dd>'+esc(c.owner||'—')+'</dd><dt>Notes</dt><dd>'+esc(c.notes||'—')+'</dd></dl>'+idForm();
+      wireCpaas();
     }
     drawer.querySelectorAll('[data-drawer]').forEach(b=>b.onclick=()=>draw(b.dataset.drawer));
     draw(initial);if(!drawer.open)drawer.showModal();
@@ -252,12 +280,13 @@
       (workspaceError?'<p role="alert">'+esc(workspaceError)+'</p>':'')+
       '<div class="settings-grid">'+
       (member.super_admin?'<section><h2>Create tenant</h2><form id="createTenant"><label>Tenant name<input name="name" required maxlength="80"></label><button class="btn primary">Add tenant</button></form></section>'+
-        '<section><h2>Create market workspace</h2><form id="createMarket"><label>Tenant<select name="tenant_id" required>'+option('','Select a tenant','')+tenants.map(t=>option(t.id,t.name,'')).join('')+'</select></label><label>Country<select name="country">'+Object.entries(markets).map(([code,label])=>option(code,label[0],'JM')).join('')+'</select></label><label>Workspace name<input name="name" maxlength="80" placeholder="Defaults to country name"></label><button class="btn primary" '+(!tenants.length?'disabled':'')+'>Add market</button></form></section>':'')+
+        '<section><h2>Market workspaces</h2><p>Find a country or territory and add it to a tenant.</p><button type="button" class="btn primary" id="settingsWorld">Open World markets</button></section>'+
+        (workspace?'<section><h2>Country owner</h2><p>Current owner: '+esc(workspace.owner_id?person(workspace.owner_id):'Unassigned')+'</p><form id="assignOwner"><label>Team email<input name="email" type="email" required></label><button class="btn primary">Assign owner</button></form><p>Owners receive Country Admin access for this workspace.</p></section>':''):'')+
       (workspace&&workspaceAdmin()?'<section><h2>Manage '+esc(workspace.name)+' access</h2><form id="manageMember"><label>Team email<input name="email" type="email" required></label><label>Access<select name="role"><option value="viewer">Viewer</option><option value="editor">Editor</option>'+(member.super_admin?'<option value="admin">Country admin</option>':'')+'<option value="none">Revoke access</option></select></label><button class="btn primary">Save access</button></form><p>The user must already exist in Supabase Authentication.</p></section>':'')+
       '<section><h2>Account</h2><p>'+esc(member.name)+' · '+esc(member.super_admin?'Super admin':workspaceRole||'Team member')+'</p><button id="settingsLogout" class="btn">Sign out</button></section></div><p id="settingsStatus" role="status"></p>';
     const handlers={
       createTenant:async data=>db.from('tenants').insert({name:data.name.trim()}),
-      createMarket:async data=>db.from('workspaces').insert({tenant_id:data.tenant_id,country:data.country,name:data.name.trim()||markets[data.country][0]}),
+      assignOwner:async data=>db.rpc('assign_workspace_owner',{scope:workspace.id,email_address:data.email}),
       manageMember:async data=>db.rpc('set_workspace_access',{scope:workspace.id,email_address:data.email,access_role:data.role})
     };
     for(const [id,call] of Object.entries(handlers)){
@@ -273,7 +302,62 @@
         finally{e.submitter.disabled=false;}
       };
     }
+    if($('settingsWorld'))$('settingsWorld').onclick=()=>navigate('world');
     $('settingsLogout').onclick=()=>$('logout').click();
+  }
+
+  function worldMarkets(){
+    if(!member.super_admin)return;
+    worldTenant=tenants.some(t=>t.id===worldTenant)?worldTenant:workspace?.tenant_id||tenants[0]?.id||'';
+    panel.innerHTML=heading('World markets','Search '+countries.length+' countries and territories, then add a workspace to a tenant.')+
+      '<div class="world-controls"><label>Tenant<select id="worldTenant">'+option('','Select a tenant',worldTenant)+tenants.map(t=>option(t.id,t.name,worldTenant)).join('')+'</select></label>'+
+      '<label>Country or territory<input id="worldSearch" type="search" placeholder="Search by name or ISO code" value="'+esc(worldSearch)+'"></label></div><p id="worldCount" role="status"></p><div id="worldList" class="world-grid"></div>';
+    const tenant=$('worldTenant'), search=$('worldSearch');
+    function list(){
+      const query=normalize(worldSearch);
+      const filtered=countries.filter(c=>normalize(c.name).includes(query)||c.code.toLowerCase().includes(query));
+      $('worldCount').textContent=worldTenant?filtered.length+' markets found':'Create a tenant in Settings before adding markets.';
+      const existing=new Map(accessible.filter(r=>r.tenant_id===worldTenant).map(r=>[r.country,r]));
+      $('worldList').innerHTML=filtered.map(c=>{
+        const configured=existing.get(c.code);
+        return '<article><span class="country-flag" aria-hidden="true">'+c.flag+'</span><div><strong>'+esc(c.name)+'</strong><small>'+c.code+'</small></div>'+
+          '<button type="button" class="btn '+(configured?'':'primary')+'" data-country="'+c.code+'" '+(!worldTenant?'disabled':'')+'>'+ (configured?'Open':'Add') +'</button></article>';
+      }).join('');
+      $('worldList').querySelectorAll('[data-country]').forEach(button=>button.onclick=()=>{
+        const configured=existing.get(button.dataset.country);
+        if(configured){
+          if(busy){toast('Wait for the current save to finish.');return;}
+          refreshMarkets(configured.id).then(()=>navigate('overview')).catch(e=>error(e.message));
+        }else createWorldMarket(countryCatalog[button.dataset.country],worldTenant);
+      });
+    }
+    tenant.onchange=()=>{worldTenant=tenant.value;list();};
+    search.oninput=()=>{worldSearch=search.value;list();};
+    list();
+  }
+  function createWorldMarket(country,tenant){
+    if(!member?.super_admin||!tenant||!country)return;
+    drawer.innerHTML='<header><div><small>NEW MARKET WORKSPACE</small><h2 id="detailsTitle">'+country.flag+' '+esc(country.name)+'</h2></div><button class="btn" id="worldClose">Close</button></header>'+
+      '<form id="worldCreate" class="world-create"><label>Workspace name<input name="name" maxlength="80" required value="'+esc(country.name)+'"></label>'+
+      '<label>Timezone<select name="timezone">'+country.timezones.map(z=>option(z,z,country.timezones[0])).join('')+'</select></label>'+
+      '<button class="btn primary" type="submit">Create workspace</button><p id="worldCreateStatus" role="status"></p></form>';
+    $('worldClose').onclick=()=>drawer.close();
+    const form=$('worldCreate');
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const button=event.submitter;if(button)button.disabled=true;
+      const name=form.elements.name.value.trim(),timezone=form.elements.timezone.value;
+      try{
+        if(!name)throw Error('Enter a workspace name.');
+        const {data,error}=await db.from('workspaces').insert({tenant_id:tenant,country:country.code,name,timezone}).select('id').single();
+        if(error)throw error;
+        drawer.close();
+        await refreshMarkets(data.id);navigate('settings');
+        toast('Workspace created. Assign its country owner in Settings.');
+      }catch(error){if($('worldCreateStatus'))$('worldCreateStatus').textContent=error.message||'Could not create the workspace.';}
+      finally{if(button)button.disabled=false;}
+    };
+    if(!drawer.open)drawer.showModal();
   }
 
   function snapshotsFor(c){
@@ -299,8 +383,8 @@
       const gap=Number.isFinite(count)&&Number.isFinite(prev)?prev-count:null;
       const detail=!index?'Starting audience':gap===null?'Adjacent counts unavailable':gap<0?
         'Count exceeds previous stage by '+num(-gap):num(gap)+' drop-off · '+ratio(gap,prev)+' of '+metricNames[chain[index-1]];
-      const width=Number.isFinite(count)?Math.max(8,100*count/largest):8;
-      return '<button type="button" class="funnel-step" style="--step:'+index+';--width:'+width+'%" aria-describedby="funnel-tip-'+index+'"><span class="funnel-shape"></span><span class="funnel-label">'+esc(metricNames[key])+'</span><strong>'+num(count)+'</strong><span role="tooltip" class="funnel-tip" id="funnel-tip-'+index+'">'+esc(detail)+'</span></button>';
+      const width=Number.isFinite(count)&&count>0?Math.max(3,100*count/largest):0;
+      return '<button type="button" class="funnel-step" style="--step:'+index+';--width:'+width+'%" aria-describedby="funnel-tip-'+index+'">'+(width?'<span class="funnel-shape"></span>':'')+'<span class="funnel-label">'+esc(metricNames[key])+'</span><strong>'+num(count)+'</strong><span role="tooltip" class="funnel-tip" id="funnel-tip-'+index+'">'+esc(detail)+'</span></button>';
     }).join('');
     const denom=channel(c)==='push'?'delivered':'viewed';
     return '<section class="funnel"><div class="funnel-heading"><div><h3>'+esc(contentTitle(c))+'</h3><p>'+esc(channel(c)==='push'?'Push':'In-app')+' · '+esc(c.date)+'</p></div><div><strong>'+ratio(m.clicked,m[denom])+'</strong><small>Clicks ÷ '+denom+'</small></div></div><div class="funnel-stages">'+steps+'</div>'+
@@ -315,7 +399,7 @@
       const kind=channel(c),m=metricsFor(c),d=m[kind==='push'?'delivered':'viewed'];
       if(Number.isFinite(m.clicked)&&d>0){totals[kind].clicked+=m.clicked;totals[kind].den+=d;}
     }
-    panel.innerHTML=heading('Campaign Performance','CPaaS results · '+labelMount(),canEdit()?'<button class="btn primary" id="openResultsImport">Upload CPaaS CSV</button>':'')+
+    panel.innerHTML=heading('Campaign Performance','CPaaS results · '+labelMount(),(focused?'<button class="btn" id="inspectReport">Open campaign</button>':'')+(canEdit()?'<button class="btn primary" id="openResultsImport">Upload CPaaS CSV</button>':''))+
       '<div class="perf-controls"><label>Reporting mode<select id="performanceSource">'+option('cumulative','Cumulative snapshots',performanceSource)+option('daily','Daily snapshots',performanceSource)+'</select></label>'+
       (performanceSource==='daily'?'<label>From<input type="date" id="reportFrom" value="'+esc(selectedReportFrom)+'"></label><label>To<input type="date" id="reportTo" value="'+esc(selectedReportTo)+'"></label>':'')+'</div>'+
       '<div class="command-kpis"><div><b>'+rows.filter(hasResults).length+'</b><span>Campaigns with results</span></div><div><b>'+ratio(totals.push.clicked,totals.push.den)+'</b><span>Push CTR</span></div><div><b>'+ratio(totals.inapp.clicked,totals.inapp.den)+'</b><span>In-app click rate</span></div></div>'+
@@ -324,6 +408,7 @@
         return '<button class="report-row '+(focused.id===c.id?'selected':'')+'" data-result="'+esc(c.id)+'"><span><b>'+esc(contentTitle(c))+'</b><small>'+esc(c.date+' · '+FORMATS[c.format].label)+'</small></span><span>'+ratio(m.clicked,m[channel(c)==='push'?'delivered':'viewed'])+'</span></button>';
       }).join('')+'</section></div>':'<p class="blank-panel">Upload a CPaaS report to see campaign funnels.</p>');
     if($('openResultsImport'))$('openResultsImport').onclick=()=>openImport();
+    if($('inspectReport'))$('inspectReport').onclick=()=>openCampaign(focused.id,'results');
     $('performanceSource').onchange=e=>{performanceSource=e.target.value;performance();};
     if($('reportFrom'))$('reportFrom').onchange=e=>{selectedReportFrom=e.target.value;performance();};
     if($('reportTo'))$('reportTo').onchange=e=>{selectedReportTo=e.target.value;performance();};

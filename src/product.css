@@ -66,3 +66,34 @@
 .funnel-shape{left:50%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,94% 100%,6% 100%);box-shadow:inset 0 1px 0 #b8f5ff99;opacity:.88}
 .funnel-step strong,.funnel-label{text-shadow:0 1px 2px #051830}
 @media(prefers-reduced-motion:reduce){.funnel-shape{animation:none}.campaign-card{transition:none}#detailsDrawer{animation:none}}
+
+/* Campaign actions stay on the right across the overview, editor, and Operations. */
+#detailsDrawer,#operationsDialog,#modal{
+  position:fixed;inset:0 0 0 auto;margin:0;transform:none;
+  height:100dvh;max-height:100dvh;border-radius:14px 0 0 14px;overflow:auto;
+}
+#detailsDrawer{width:min(510px,100vw)}
+#operationsDialog{width:min(720px,100vw)}
+#modal{width:min(650px,100vw);background:#fff;color:#14213c}
+#modal.on,#operationsDialog[open]{animation:drawer-in .18s ease-out}
+#modal .brief,#modal .brief-grid{grid-template-columns:1fr}
+#modal .mfoot{position:sticky;bottom:0;background:#fff;flex-wrap:wrap}
+#detailsDrawer .drawer-id-form,#detailsDrawer .world-create{display:grid;gap:7px;margin:12px 0;padding:12px;background:#eaf3ff;border:1px solid #cbddf1;border-radius:9px}
+.drawer-id-form label,.world-create label,.world-controls label{font-size:12px;font-weight:750}
+.drawer-id-form>div{display:flex;gap:6px}
+.drawer-id-form input,.world-create input,.world-create select,.world-controls input,.world-controls select{
+  min-width:0;width:100%;padding:8px;border:1px solid #91accd;border-radius:7px;background:#fff;color:#14213c;font:inherit;color-scheme:light;
+}
+.drawer-id-form button,.world-create button{flex:none}
+.world-create label,.world-controls label{display:grid;gap:4px}
+.world-controls{display:grid;grid-template-columns:minmax(150px,240px) minmax(180px,1fr);gap:12px;max-width:760px}
+.world-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:8px}
+.world-grid article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;background:#fff;border:1px solid #ccdbee;border-radius:8px}
+.country-flag{font-size:19px}
+.world-grid strong{display:block;overflow-wrap:anywhere}.world-grid small{font-size:10px;color:#526986}
+#activity{color:#14213c;background:#fff}
+#activity h2,#activity h3,#activity strong{color:#14213c}
+#activity .hint,#activity small{color:#526986}
+#studio .perf-controls select,#studio .perf-controls input,#studio .perf-controls option{color:#14213c;background:#f8fbff;color-scheme:light}
+@media(max-width:500px){.world-controls{grid-template-columns:1fr}#detailsDrawer,#operationsDialog,#modal{border-radius:0}}
+@media(prefers-reduced-motion:reduce){#modal.on,#operationsDialog[open]{animation:none}}
