@@ -1,0 +1,16 @@
+#operationsDialog{width:min(980px,96vw);max-height:90vh;border:1px solid var(--line);border-radius:16px;padding:0;color:var(--ink);box-shadow:var(--shadow);background:var(--panel)}
+#operationsDialog::backdrop{background:#102a4385}
+.op-header{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;background:#eaf5ff;color:#123a60}
+.op-header small{font-size:10px;font-weight:800;letter-spacing:.12em}.op-header h2{margin:3px 0 0;font-size:23px}
+.op-nav,.op-checks{display:flex;gap:8px;flex-wrap:wrap}.op-nav{padding:12px 22px;border-bottom:1px solid var(--line)}
+.op-shell{padding:14px 22px}.op-section{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:14px}.op-section h3{margin:0 0 8px}.op-section p{margin:6px 0 10px}
+.op-field{display:grid;gap:4px;margin:6px 0;font-size:12px;font-weight:700}.op-field input,.op-field select,.op-field textarea{min-width:0;width:100%;font:inherit;font-weight:400;border:1px solid var(--line);border-radius:6px;padding:7px;color:var(--ink);background:white}
+.op-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:2px 12px}.op-checks label{display:flex;align-items:center;gap:4px;margin:6px 0}
+.op-error{color:#a12620}.op-error:empty,#opsMessage:empty{display:none}.op-hint{color:var(--muted)}
+.op-log{padding:0;list-style:none;max-height:160px;overflow:auto}.op-log li{padding:6px 0;border-bottom:1px solid var(--line);font-size:12px}.op-log div{white-space:pre-wrap}
+.op-inline,.op-badge{border-radius:5px;padding:2px 5px;font-size:10px;color:#285177;background:#e9f2fb}.ev .op-badge{flex:0 1 auto;font-size:9px;line-height:1.05}.op-badge.op-ready{background:#e2f4e8;color:#176c41}.op-badge.op-blocked{background:#fbe9e8;color:#9c221b}
+.op-table{overflow:auto}.op-table table{border-collapse:collapse;min-width:760px;width:100%;text-align:left;font-size:12px}.op-table th,.op-table td{padding:7px 8px;border-bottom:1px solid var(--line)}.op-table th{background:#f0f5fb}
+.op-list{display:grid;gap:5px;margin-bottom:12px}.op-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:5px 0}
+.op-select{margin:0 3px;vertical-align:middle}.sheet td:last-child{min-width:62px}
+@media(max-width:620px){.op-shell,.op-header,.op-nav{padding-left:12px;padding-right:12px}}
+@media print{#operationsDialog,#operationsBtn{display:none!important}}

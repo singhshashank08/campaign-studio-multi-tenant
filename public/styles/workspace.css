@@ -1,0 +1,58 @@
+/* Workspace chrome. The calendar, KPI palette, and campaign brief retain their original styles. */
+#studio { min-height: 100vh; }
+.top { gap: 9px; }
+.top .brand { margin-right: 12px; }
+.top .brand b { letter-spacing: -.035em; }
+.team-account { border-left: 1px solid var(--line); padding-left: 10px; }
+.account-name { display: grid; gap: 2px; max-width: 155px; }
+.account-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-name small { color: var(--muted); font-size: 10px; }
+.workspace-overview {
+  display: grid;
+  grid-template-columns: minmax(195px, 1fr) minmax(135px, 220px) minmax(365px, 1.6fr);
+  gap: 22px;
+  align-items: center;
+  padding: 22px 24px;
+  background: linear-gradient(120deg, #eaf5ff, #f7fbff 62%, #edf6ff);
+  border-bottom: 1px solid #d9e8f6;
+  color: #143860;
+}
+.overview-title span { color: #345f86; font-size: 12px; font-weight: 700; }
+.overview-title h1 { margin: 4px 0 0; line-height: 1.1; letter-spacing: -.035em; font-size: clamp(23px, 2.6vw, 34px); }
+.overview-progress { display: grid; gap: 8px; font-size: 12px; font-weight: 700; }
+.overview-progress progress { width: 100%; height: 8px; accent-color: var(--hol); }
+.overview-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 8px; }
+.overview-controls .search { min-width: 175px; max-width: 250px; width: auto; flex: 1; }
+.jump-label { display: grid; gap: 3px; font-size: 11px; font-weight: 700; }
+.jump-label input { padding: 5px 7px; height: 33px; border-radius: 8px; border: 1px solid var(--line); color: var(--ink); background: var(--panel); }
+.strip { gap: 9px 14px; }
+.strip .kpis { flex: 1 1 100%; justify-content: flex-start; padding-top: 9px; border-top: 1px solid var(--line); gap: 7px; }
+.strip .kpi { min-width: 112px; flex: 1; padding: 8px 10px; border-radius: 8px; background: #f7f9fc; }
+.filter-reset { border-color: transparent; color: #315777; padding: 5px 7px; font-size: 12px; }
+#saveState { margin-left: auto; }
+.connection:not([hidden]) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.empty-notice:not([hidden]) { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px; }
+.empty-notice > div { flex: 1 1 230px; }
+.empty-notice p { color: var(--muted); margin: 3px 0 0; }
+.empty-notice #seedBtn { margin: 0; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .ev:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+button:disabled { cursor: default; opacity: .55; }
+#modal .mhead { flex-wrap: wrap; }
+@media (max-width: 880px) {
+  .workspace-overview { grid-template-columns: 1fr 1fr; }
+  .overview-controls { grid-column: 1 / -1; justify-content: flex-start; }
+}
+@media (max-width: 550px) {
+  .workspace-overview { padding: 14px; gap: 12px; }
+  .overview-title h1 { font-size: 21px; }
+  .strip .kpi { min-width: 94px; }
+  .team-account { padding-left: 0; border-left: 0; }
+  .workspace-overview .overview-controls input { max-width: 100%; }
+}
+@media print {
+  .workspace-overview, #resetFilters, #resultCount { display: none !important; }
+  .strip .kpis { border: 0; padding: 0; }
+  .strip .kpi { background: white; }
+}

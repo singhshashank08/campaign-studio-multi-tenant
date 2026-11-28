@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1933">
+<link rel="icon" type="image/svg+xml" href="/studio-logo.svg">
+<title>Campaign Studio</title>
+<link rel="stylesheet" href="/styles/calendar.css">
+<link rel="stylesheet" href="/styles/team.css">
+<link rel="stylesheet" href="/styles/workspace.css">
+<link rel="stylesheet" href="/styles/operations.css">
+<script type="module" src="/src/main.jsx"></script>
+</head>
+<body>
+<div id="login"></div><noscript>Campaign Studio requires JavaScript.</noscript>
+<div id="studio" data-page="overview" hidden>
+<aside class="studio-sidebar" aria-label="Workspace navigation">
+  <div class="sidebar-brand"><img src="/studio-logo.svg" alt="" width="38" height="38"><strong>Campaign Studio</strong></div>
+  <p class="side-label">WORKSPACES</p><div id="marketList"></div>
+  <p class="side-label">STUDIO</p>
+  <nav id="productNav"><button data-page="overview">⌂ Command Center</button><button data-page="calendar">▦ Calendar</button><button data-page="campaigns">▤ Campaigns</button><button data-page="performance">▥ Performance</button><button data-page="operations">⚙ Operations</button><button data-page="assets">▧ Assets</button><button data-page="settings">☷ Settings</button></nav>
+  <button class="btn tenant-create" id="tenantShortcut" hidden>+ Add tenant</button>
+</aside>
+
+<div class="top">
+  <div class="brand product-top-brand"><b id="marketHeading">Campaign Studio</b><span id="marketZone"></span></div>
+  <button class="navbtn" id="prev" title="Previous month">&#8249;</button>
+  <button class="navbtn" id="next" title="Next month">&#8250;</button>
+  <div class="month" id="monthLabel"></div>
+  <div class="spacer"></div>
+  <div class="tabs">
+    <button id="tabCal" class="on">Calendar</button>
+    <button id="tabLane">Swimlane</button>
+    <button id="tabSheet">Sheet</button>
+  </div>
+  <button class="btn" id="exportBtn">Export CSV</button>
+  <button class="btn primary" id="newBtn">+ New campaign</button>
+  <button class="btn" id="csvOpen">Upload CSV</button>
+  <button class="btn" id="activityBtn">Activity</button>
+  <button class="btn" id="operationsBtn">Operations</button>
+  <div class="team-account"><div id="avatars" aria-label="Online teammates"></div><div class="account-name"><span id="memberName"></span><small id="memberRole"></small></div><button class="btn" id="logout">Sign out</button></div>
+</div>
+
+<section id="productPanel" aria-live="polite"></section>
+<dialog id="resultsDialog" aria-labelledby="resultsHeading"></dialog>
+<dialog id="detailsDrawer" aria-labelledby="detailsTitle"></dialog>
+<section class="workspace-overview" aria-label="Month overview">
+  <div class="overview-title"><span>Campaign calendar</span><h1 id="monthOverview">November 2026</h1></div>
+  <div class="overview-progress"><label for="monthOverviewProgress" id="monthOverviewCount">Loading campaigns…</label><progress id="monthOverviewProgress" value="0" max="1"></progress></div>
+  <div class="overview-controls">
+    <label class="jump-label">Jump to month<input id="monthJump" type="month" aria-label="Jump to month"></label>
+    <button class="btn" id="todayBtn">Today</button>
+    <input class="search" type="search" id="workspaceSearch" placeholder="Search campaigns…" aria-label="Search campaigns">
+  </div>
+</section>
+<div class="strip">
+  <div class="legend" id="legend"></div>
+  <div class="seg" id="appSeg">
+    <button data-a="all" class="on">All apps</button>
+    <button data-a="old">Old app</button>
+    <button data-a="new">New app</button>
+  </div>
+  <div class="seg" id="formatSeg" aria-label="Campaign format">
+    <button data-value="all" class="on">All formats</button><button data-value="push">Push</button><button data-value="takeover">Takeover</button><button data-value="carousel">Carousel</button>
+  </div>
+  <div class="seg" id="completeSeg" aria-label="Campaign completion">
+    <button data-value="all" class="on">All</button><button data-value="open">Not completed</button><button data-value="done">Completed</button>
+  </div>
+  <button class="btn filter-reset" id="resetFilters">Clear filters</button><span class="hint" id="resultCount"></span><span class="hint" id="saveState" role="status"></span>
+  <div class="kpis" id="kpis"></div>
+</div>
+
+<div class="wrap"><div id="connection" class="connection" role="status" hidden><span id="connectionText"></span> <button class="btn" id="retry">Retry</button> <button class="btn" id="discard" hidden>Discard rejected edit</button></div>
+<div class="context"><div><b>Campaign plan</b><br><small>Select a day to see its agenda. Drag a campaign to reschedule it.</small></div><div class="spacer"></div><button class="btn" onclick="window.print()">Print / PDF</button></div>
+  <div class="empty-notice" id="emptyNotice" hidden>
+    <div><b id="emptyTitle"></b><p id="emptyText"></p></div>
+    <button class="btn" id="seedBtn" hidden>Seed from sample plan</button>
+    <button class="btn primary" id="emptyNew">+ New campaign</button>
+  </div>
+  <section id="viewCal">
+    <div id="react-calendar"></div>
+  </section>
+
+  <section id="viewLane" style="display:none">
+    <div class="card">
+      <div class="sheetbar">
+        <span class="hint"><b>Swimlane view</b> — success KPI by day. Drag any block to reschedule; it moves in every tab.</span>
+      </div>
+      <div class="lanescroll"><table class="lane" id="laneTable"></table></div>
+    </div>
+  </section>
+
+  <section id="viewSheet" style="display:none">
+    <div class="card">
+      <div class="sheetbar">
+        <input class="search" id="search" placeholder="Filter campaigns…"/>
+        <span class="hint" id="sheetCount"></span>
+        <div class="spacer"></div>
+        <span class="hint">Edits here update the calendar and swimlane instantly</span>
+        <button class="btn" id="addRow">+ Add row</button>
+      </div>
+      <div class="tblscroll"><table class="sheet"><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+    </div>
+  </section>
+</div>
+
+<aside id="activity" class="activity" hidden aria-label="Activity">
+  <header><h2>Activity</h2><button class="btn" id="activityClose">Close</button></header>
+  <h3>CSV imports</h3><ul id="batchList"></ul><h3>Recent changes</h3><ul id="activityLog"></ul>
+</aside>
+<dialog id="csvDialog" aria-labelledby="csvTitle">
+  <header><h2 id="csvTitle">Upload CSV</h2><button class="btn" id="csvClose">Close</button></header>
+  <label class="drop-zone"><b>Drop a CSV here or browse</b><input id="csvFile" type="file" accept=".csv,text/csv,text/tab-separated-values"></label>
+  <div class="csv-tools"><a id="csvTemplate" download="sample_campaigns.csv">Download CSV template</a><label id="csvApply" hidden>Apply all rows to <input id="csvDate" type="date"></label></div>
+  <p class="hint" id="csvMessage" role="status"></p>
+  <div class="csv-scroll"><table><thead><tr id="csvHead"></tr></thead><tbody id="csvBody"></tbody></table></div>
+  <footer><button class="btn" id="csvFix">Fix errors first</button><button class="btn primary" id="csvImport">Import valid rows</button></footer>
+</dialog>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+
+<dialog id="operationsDialog" aria-labelledby="opsTitle"></dialog>
+</body>
+</html>

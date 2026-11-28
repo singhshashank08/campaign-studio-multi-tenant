@@ -1,0 +1,68 @@
+/* The team sign-in remains independent from the product shell. */
+#studio:not([hidden]){--panel:#f8fbff;--ink:#14213c;--accent:#155ae7;display:grid;grid-template-columns:205px minmax(0,1fr);align-items:start;background:#edf2fa;color:var(--ink);min-height:100dvh}
+#studio>.studio-sidebar{grid-column:1;grid-row:1/span 7;position:sticky;top:0;min-height:100dvh;max-height:100dvh;overflow:auto;background:linear-gradient(160deg,#0d1c39,#0a142c 56%,#072238);color:#edf5ff;padding:17px 12px}
+#studio>.top,#studio>#productPanel,#studio>.workspace-overview,#studio>.strip,#studio>.wrap{grid-column:2;min-width:0}
+#studio>.top{z-index:3;position:sticky;top:0;box-shadow:0 8px 30px #05152c26;padding:10px 15px;background:radial-gradient(ellipse at 55% -35%,#105f8d,#0b2142 46%,#0b1830 75%);border-bottom:1px solid #234a71}
+#studio[data-page="overview"],#studio[data-page="performance"]{background:#061329;color:#f2f7ff}
+#studio:not([data-page="calendar"]):not([data-page="campaigns"])>.workspace-overview,#studio:not([data-page="calendar"]):not([data-page="campaigns"])>.strip,#studio:not([data-page="calendar"]):not([data-page="campaigns"])>.wrap,#studio:not([data-page="calendar"]):not([data-page="campaigns"])>.top .tabs,#studio:not([data-page="calendar"]):not([data-page="campaigns"])>.top .navbtn{display:none}
+.sidebar-brand{display:flex;align-items:center;gap:7px;padding:0 0 16px;font-size:15px}
+.side-label{margin:12px 6px 7px;color:#92aac8;font-size:10px;letter-spacing:.12em;font-weight:800}
+.tenant-group{margin:5px 0 13px}.tenant-group strong{display:block;font-size:11px;margin:5px 6px;color:#a7bdd8;overflow-wrap:anywhere}
+#productNav button,#marketList button{display:flex;align-items:center;gap:8px;padding:8px 7px;width:100%;border:0;border-radius:7px;background:transparent;color:#d6e5f8;text-align:left;cursor:pointer;font-size:12px;transition:background .2s}
+#productNav button:hover,#marketList button:hover{background:#16345c}#productNav button.active,#marketList button[aria-current]{background:linear-gradient(90deg,#234cd6,#173577);color:#fff}
+.tenant-create{margin-top:15px;width:100%}.nav-empty{color:#9ab3d2;font-size:12px}
+#productPanel{padding:18px 18px 8px}
+.product-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 14px}
+.product-heading h1{font-size:clamp(23px,3vw,34px);line-height:1.1;letter-spacing:-.055em;margin:0 0 5px}.product-heading p{margin:0;color:#56739b}
+[data-page="overview"] .product-heading p,[data-page="performance"] .product-heading p{color:#9db7d8}
+.product-actions,.perf-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.product-actions select,.perf-controls select,.perf-controls input{font:inherit;border:1px solid #607fa2;border-radius:7px;padding:6px 8px}
+.perf-controls label{display:grid;gap:4px;font-size:12px}
+.command-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(143px,1fr));gap:11px;margin:13px 0 17px}
+.command-kpis>*{text-align:left;display:grid;gap:4px;color:#f2f7ff;padding:13px;border:1px solid #295488;border-radius:12px;background:radial-gradient(ellipse at 10% 0,#29438e,#10274b 80%);box-shadow:0 7px 30px #092d6344}
+.command-kpis>*:nth-child(2){background:radial-gradient(ellipse at 10% 0,#245fa0,#10274b 80%)}.command-kpis>*:nth-child(3){background:radial-gradient(ellipse at 10% 0,#1d6c80,#10274b 80%)}.command-kpis>*:nth-child(4){background:radial-gradient(ellipse at 10% 0,#3651a7,#10274b 80%)}
+.command-kpis b{font-size:21px;letter-spacing:-.04em}.command-kpis span{font-size:12px;color:#bbd4f4}.command-kpis [aria-pressed="true"]{outline:2px solid #66d9ff}
+.command-grid,.performance-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,30%);gap:14px}
+.command-grid h2,.performance-grid h2{font-size:16px;margin:0 0 10px}
+.command-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.campaign-card{display:grid;align-content:start;gap:8px;text-align:left;min-height:96px;border-radius:11px;border:1px solid #2b588a;background:linear-gradient(138deg,#183964,#0e2341);color:#eef7ff;padding:12px;transition:transform .2s,box-shadow .2s,border-color .2s;overflow-wrap:anywhere}
+.campaign-card span,.campaign-card small{color:#a9caef;font-size:11px}.campaign-card:hover,.campaign-card:focus-visible{transform:translateY(-3px);border-color:#46d9ff;box-shadow:0 0 19px #24b8ff59}
+.week-panel,.report-list,.funnel{padding:14px;border-radius:12px;background:#0b2341;border:1px solid #244a70}
+.week-day,.report-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 5px;color:#f0f8ff;background:transparent;border:0;border-bottom:1px solid #274868;text-align:left}
+.week-day:hover,.report-row:hover,.report-row.selected{background:#173960}.week-panel .btn{margin-top:10px}
+.report-row small{display:block;margin-top:3px;color:#a9c7e8;font-size:10px}.report-list{align-self:start}
+.funnel-heading{display:flex;justify-content:space-between;gap:10px}.funnel-heading h3,.funnel-heading p{margin:0 0 5px}.funnel-heading small{display:block;color:#aac6ec}.funnel-stages{display:grid;gap:5px;margin:12px 0}
+.funnel-step{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;min-height:37px;border:1px solid #335e84;border-radius:6px;padding:6px 10px;background:#122b48;color:#fff;text-align:left;overflow:visible}
+.funnel-shape{position:absolute;inset:0 auto 0 0;width:var(--width);border-radius:5px;background:linear-gradient(100deg,hsl(calc(186 + var(--step)*12) 85% 35%),hsl(calc(205 + var(--step)*12) 82% 49%));z-index:-1;animation:funnel-expand .4s both}
+@keyframes funnel-expand{from{width:0}}
+.funnel-tip{position:absolute;left:15px;bottom:calc(100% + 4px);z-index:2;pointer-events:none;background:#f2f7ff;color:#0b2443;border-radius:6px;padding:6px 9px;box-shadow:0 3px 18px #030b1f80;opacity:0;visibility:hidden;transition:opacity .15s}
+.funnel-step:hover,.funnel-step:focus-visible{z-index:2}.funnel-step:hover .funnel-tip,.funnel-step:focus-visible .funnel-tip{opacity:1;visibility:visible}
+.funnel-extras{display:flex;gap:8px;flex-wrap:wrap;font-size:12px}.funnel-note{font-size:11px;color:#aec7e6;margin-bottom:0}
+.blank-panel,.settings-grid>section{padding:16px;border:1px solid #819cbd58;border-radius:10px}.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}.settings-grid h2{font-size:16px;margin:0 0 8px}
+.settings-grid label,.import-body label,#duplicateForm label{display:grid;gap:4px;margin:8px 0;font-size:12px;font-weight:700}
+.settings-grid input,.settings-grid select,.import-body input,.import-body select,#duplicateForm select{padding:6px;border:1px solid #9bb2ce;border-radius:6px;font:inherit;width:100%}
+#detailsDrawer,#resultsDialog{border:1px solid #c5d7eb;border-radius:15px;background:#f5f9ff;color:#13284a;max-height:90dvh;box-shadow:0 18px 70px #09192f50}
+#detailsDrawer{width:min(470px,96vw);inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;border-radius:15px 0 0 15px;animation:drawer-in .2s ease-out}
+#resultsDialog{width:min(850px,96vw)}
+#detailsDrawer::backdrop,#resultsDialog::backdrop{background:#06152b8c}
+#detailsDrawer>header,#resultsDialog>header{display:flex;justify-content:space-between;align-items:start;gap:10px;padding-bottom:7px;border-bottom:1px solid #cfdded}
+#detailsDrawer h2,#resultsDialog h2{margin:0 0 3px;font-size:21px;letter-spacing:-.035em}#detailsDrawer nav,#detailsDrawer footer{display:flex;gap:5px;flex-wrap:wrap;padding:9px 0}
+#detailsDrawer dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;margin:14px 0}#detailsDrawer dd{margin:0;overflow-wrap:anywhere}#detailsDrawer dt{font-weight:700}
+#detailsDrawer .funnel{color:#eff7ff}
+.phone-preview{max-width:245px;margin:12px auto;padding:11px 7px;border:5px solid #122334;border-radius:25px;background:linear-gradient(145deg,#0e3167,#14b4c8)}
+.phone-preview.android{border-radius:12px;background:linear-gradient(145deg,#20345d,#20a284)}
+.phone-preview>div{background:#fffffff0;border-radius:12px;padding:8px;overflow:hidden}.phone-preview img{width:100%;max-height:115px;object-fit:cover;border-radius:6px;display:block;margin:4px 0}.phone-preview.android img{aspect-ratio:16/9}.phone-preview.ios img{aspect-ratio:2/1}.phone-preview strong,.phone-preview small{display:block}.phone-preview strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.phone-preview.android strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.phone-preview p{margin:3px 0;font-size:12px}.phone-preview span{font-size:11px;color:#185ca6}
+@keyframes drawer-in{from{transform:translateX(18px);opacity:.65}}
+.launch-warning{color:#865600}.match-ok{color:#057149}.result-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.regional-table{overflow:auto}.regional-table table{border-collapse:collapse;width:100%;text-align:left}.regional-table td,.regional-table th{padding:6px;border-bottom:1px solid #d0dded;font-size:12px}
+.import-upload{border:1px dashed #91add1;border-radius:8px;padding:8px;margin:9px 0;background:#eaf3ff}
+@media(max-width:790px){#studio:not([hidden]){grid-template-columns:1fr}#studio>.studio-sidebar{position:static;grid-column:1;grid-row:auto;min-height:0;max-height:none;padding:8px 10px}#studio>.studio-sidebar p{margin:4px}.sidebar-brand{padding:0 0 2px}#productNav,#marketList{display:flex;flex-wrap:wrap;gap:4px}#productNav button,#marketList button{width:auto}.tenant-group{margin:0}.tenant-group button{display:inline-flex!important}#studio>.top,#studio>#productPanel,#studio>.workspace-overview,#studio>.strip,#studio>.wrap{grid-column:1}.command-grid,.performance-grid{grid-template-columns:1fr}}
+@media print{#studio:not([hidden]){display:block}#studio>.studio-sidebar,#productPanel,#resultsDialog,#detailsDrawer{display:none!important}}
+
+.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;margin-top:13px}.asset-grid article{padding:10px;border:1px solid #b9cee4;border-radius:9px;background:#f9fbff}.asset-grid img{width:100%;height:105px;object-fit:cover;border-radius:6px}.asset-grid h3{font-size:14px;margin:7px 0}#assetUpload,#attachAsset{display:flex;align-items:end;gap:8px;flex-wrap:wrap}#assetUpload label,#attachAsset label{display:grid;gap:4px;font-size:12px}
+
+.week-controls{display:flex;gap:6px;padding:8px}
+/* Tapered stages preserve the imported stage counts in the labels and tooltips. */
+.funnel-shape{left:50%;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,94% 100%,6% 100%);box-shadow:inset 0 1px 0 #b8f5ff99;opacity:.88}
+.funnel-step strong,.funnel-label{text-shadow:0 1px 2px #051830}
+@media(prefers-reduced-motion:reduce){.funnel-shape{animation:none}.campaign-card{transition:none}#detailsDrawer{animation:none}}
